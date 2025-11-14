@@ -1,0 +1,80 @@
+"""delPHI Integrations Module"""
+
+from .platforms import (
+    MastodonIntegration,
+    PixelfedIntegration,
+    LemmyIntegration,
+    InvidiousIntegration,
+    MultiPlatformPoster,
+    mastodon,
+    pixelfed,
+    lemmy,
+    invidious,
+    multi_poster
+)
+
+from .extended_platforms import (
+    PipedIntegration,
+    LibredditIntegration,
+    TedditIntegration,
+    WhoogleIntegration,
+    SearXNGIntegration,
+    LingvaIntegration,
+    SimplyTranslateIntegration,
+    ScribeIntegration,
+    WikilessIntegration,
+    ProxiTokIntegration,
+    BibliogramIntegration,
+    UnifiedFrontendClient,
+    piped,
+    libreddit,
+    teddit,
+    whoogle,
+    searxng,
+    lingva,
+    simplytranslate,
+    scribe,
+    wikiless,
+    proxitok,
+    bibliogram,
+    unified_client
+)
+
+__all__ = [
+    # Original platforms
+    'MastodonIntegration',
+    'PixelfedIntegration',
+    'LemmyIntegration',
+    'InvidiousIntegration',
+    'MultiPlatformPoster',
+    'mastodon',
+    'pixelfed',
+    'lemmy',
+    'invidious',
+    'multi_poster',
+    # Extended platforms
+    'PipedIntegration',
+    'LibredditIntegration',
+    'TedditIntegration',
+    'WhoogleIntegration',
+    'SearXNGIntegration',
+    'LingvaIntegration',
+    'SimplyTranslateIntegration',
+    'ScribeIntegration',
+    'WikilessIntegration',
+    'ProxiTokIntegration',
+    'BibliogramIntegration',
+    'UnifiedFrontendClient',
+    'piped',
+    'libreddit',
+    'teddit',
+    'whoogle',
+    'searxng',
+    'lingva',
+    'simplytranslate',
+    'scribe',
+    'wikiless',
+    'proxitok',
+    'bibliogram',
+    'unified_client'
+]
