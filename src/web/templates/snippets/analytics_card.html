@@ -1,0 +1,30 @@
+<!-- Analytics Card Snippet -->
+<div class="card">
+    <div class="card-body">
+        <h6 class="card-title">Engagement Overview</h6>
+        
+        <div class="row">
+            <div class="col-4 text-center">
+                <h4 class="text-danger">{{ metrics.total_likes }}</h4>
+                <small class="text-muted">Likes</small>
+            </div>
+            <div class="col-4 text-center">
+                <h4 class="text-success">{{ metrics.total_retweets }}</h4>
+                <small class="text-muted">Retweets</small>
+            </div>
+            <div class="col-4 text-center">
+                <h4 class="text-info">{{ metrics.total_replies }}</h4>
+                <small class="text-muted">Replies</small>
+            </div>
+        </div>
+        
+        <hr>
+        
+        <div class="d-flex justify-content-between">
+            <small>Trend: <span class="badge bg-{{ 'success' if metrics.trend.value == 'increasing' else 'danger' if metrics.trend.value == 'decreasing' else 'secondary' }}">
+                {{ metrics.trend.value }}
+            </span></small>
+            <small>Growth: {{ "%.1f"|format(metrics.growth_rate) }}%</small>
+        </div>
+    </div>
+</div>

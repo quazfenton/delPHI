@@ -1,0 +1,59 @@
+<!-- Schedule Post Form Snippet -->
+<div class="modal-header">
+    <h5 class="modal-title">
+        <i class="bi bi-calendar-plus"></i> Schedule Post
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+    <form hx-post="/api/schedule-post" 
+          hx-swap="outerHTML"
+          hx-on::after-request="if(event.detail.successful) { setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('modal-container')).hide(); location.reload(); }, 500); }">
+        
+        <div class="mb-3">
+            <label class="form-label">Content</label>
+            <textarea class="form-control" name="content" rows="4" 
+                      placeholder="Enter your post content..." required></textarea>
+            <small class="text-muted">Supports Markdown formatting</small>
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">Platforms</label>
+            <div class="d-flex gap-2 flex-wrap">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="platforms" value="mastodon" id="platform-mastodon" checked>
+                    <label class="form-check-label" for="platform-mastodon">
+                        <i class="bi bi-mastodon"></i> Mastodon
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="platforms" value="bluesky" id="platform-bluesky">
+                    <label class="form-check-label" for="platform-bluesky">
+                        <i class="bi bi-cloud"></i> Bluesky
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="platforms" value="lemmy" id="platform-lemmy">
+                    <label class="form-check-label" for="platform-lemmy">
+                        <i class="bi bi-reddit"></i> Lemmy
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">Schedule Time</label>
+            <input type="datetime-local" class="form-control" name="scheduled_time" required>
+            <small class="text-muted">Select when to publish this post</small>
+        </div>
+        
+        <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg"></i> Schedule Post
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                Cancel
+            </button>
+        </div>
+    </form>
+</div>

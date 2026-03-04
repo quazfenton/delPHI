@@ -1,0 +1,43 @@
+<!-- Prediction Result Snippet -->
+<div class="card">
+    <div class="card-body">
+        <h6 class="card-title">Performance Prediction</h6>
+        
+        <div class="row mb-3">
+            <div class="col-6">
+                <div class="text-center">
+                    <h2 class="text-{{ 'success' if prediction.predicted_score >= 70 else 'warning' if prediction.predicted_score >= 50 else 'danger' }}">
+                        {{ prediction.predicted_score }}
+                    </h2>
+                    <small class="text-muted">Score (0-100)</small>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="text-center">
+                    <h2 class="text-info">{{ (prediction.confidence * 100)|int }}%</h2>
+                    <small class="text-muted">Confidence</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <strong>Predicted Engagement:</strong>
+            <ul class="list-unstyled mb-0 mt-1">
+                <li><i class="bi bi-heart"></i> Likes: {{ prediction.predicted_engagement.get('likes', 0) }}</li>
+                <li><i class="bi bi-share"></i> Retweets: {{ prediction.predicted_engagement.get('retweets', 0) }}</li>
+                <li><i class="bi bi-chat"></i> Replies: {{ prediction.predicted_engagement.get('replies', 0) }}</li>
+            </ul>
+        </div>
+        
+        {% if prediction.recommendations %}
+        <div>
+            <strong>Recommendations:</strong>
+            <ul class="mb-0">
+                {% for rec in prediction.recommendations %}
+                <li><small>{{ rec }}</small></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>

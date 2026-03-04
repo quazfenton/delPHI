@@ -1,0 +1,78 @@
+# delPHI Oracle - Configuration File
+# Copy this to config.yaml and update with your settings
+
+# Application Settings
+app_name: "delPHI Oracle"
+app_version: "3.0.0"
+debug: false
+production: false
+port: 8000
+host: "0.0.0.0"
+
+# Directories
+data_dir: "data"
+media_dir: "media"
+exports_dir: "exports"
+logs_dir: "logs"
+
+# Nitter Configuration
+nitter:
+  instances:
+    - "https://nitter.net"
+    - "https://nitter.lol"
+    - "https://nitter.lu"
+  max_retries: 3
+  timeout: 15
+  self_hosted:
+    enabled: false
+    url: "http://localhost:8080"
+    auth_tokens: []
+
+# Storage Configuration
+storage:
+  sqlite_db: "data/delPHI.db"
+  redis_url: "redis://localhost:6379/0"
+  chroma_persist_dir: "data/vectors"
+
+# LLM Configuration
+llm:
+  preferred_provider: "auto"  # auto, openai, ollama, anthropic, gemini
+  ollama_base_url: "http://localhost:11434"
+  ollama_model: "llama3.1"
+  openai_model: "gpt-4o-mini"
+  anthropic_model: "claude-3-sonnet-20240229"
+  gemini_model: "gemini-pro"
+
+# API Keys (use environment variables in production!)
+api_keys:
+  # Use ${ENV_VAR} syntax for environment variables
+  openai: "${OPENAI_API_KEY}"  # export OPENAI_API_KEY="sk-..."
+  anthropic: "${ANTHROPIC_API_KEY}"
+  gemini: "${GEMINI_API_KEY}"
+  twitter_bearer: "${TWITTER_BEARER_TOKEN}"
+  mastodon_token: "${MASTODON_ACCESS_TOKEN}"
+  bluesky_identifier: "${BLUESKY_IDENTIFIER}"  # your-handle.bsky.social
+  bluesky_password: "${BLUESKY_PASSWORD}"
+  jwt_secret: "${DELPHI_JWT_SECRET}"  # Generate: openssl rand -hex 32
+
+# Security Configuration
+security:
+  require_auth: false  # Set to true in production
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8000"
+  jwt_expiry_hours: 24
+  rate_limit_enabled: true
+  rate_limit_default: 60  # requests per minute
+
+# Scheduler Configuration
+scheduler:
+  enabled: true
+  check_interval_seconds: 30
+  max_retries: 3
+
+# Analytics Configuration
+analytics:
+  enabled: true
+  prediction_confidence_threshold: 0.5
+  default_analysis_days: 30

@@ -60,11 +60,11 @@ class PostSnapshot:
 
 class DiffTracker:
     """Tracks and analyzes changes over time"""
-    
+
     def __init__(self):
-        self.profiles_table = "profile_snapshots"
-        self.posts_table = "post_snapshots"
-        self.diffs_table = "profile_diffs"
+        self.profiles_table = "diff_profile_snapshots"  # Use different table name to avoid conflicts
+        self.posts_table = "diff_post_snapshots"
+        self.diffs_table = "diff_profile_diffs"
         self._ensure_tables()
     
     def _ensure_tables(self):

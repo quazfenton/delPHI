@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>delPHI Oracle - Dashboard</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #1a1d2e 0%, #0d0f1a 100%);
+        }
+        .nav-link {
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 0.25rem;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,0.1);
+            border-radius: 0.5rem;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .stat-card.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .stat-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .stat-card.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .content-area {
+            padding: 2rem;
+        }
+        .post-item {
+            border-left: 4px solid #667eea;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar p-3">
+                <div class="mb-4">
+                    <h4 class="text-white">
+                        <i class="bi bi-brain"></i> delPHI
+                    </h4>
+                    <small class="text-muted">Oracle Dashboard</small>
+                </div>
+                
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="/">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                    <a class="nav-link" href="/analytics">
+                        <i class="bi bi-graph-up"></i> Analytics
+                    </a>
+                    <a class="nav-link" href="/scheduler">
+                        <i class="bi bi-calendar3"></i> Scheduler
+                    </a>
+                    <a class="nav-link" href="/search">
+                        <i class="bi bi-search"></i> Search
+                    </a>
+                    <a class="nav-link" href="/triggers">
+                        <i class="bi bi-lightning"></i> Triggers
+                    </a>
+                    <a class="nav-link" href="/settings">
+                        <i class="bi bi-gear"></i> Settings
+                    </a>
+                </nav>
+                
+                <div class="mt-auto pt-4">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-body p-2">
+                            <small class="text-muted">System Status</small>
+                            <div class="d-flex align-items-center mt-2">
+                                <div class="spinner-grow spinner-grow-sm text-success me-2" role="status"></div>
+                                <span class="text-white">Operational</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-10 content-area">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Dashboard</h2>
+                    <div>
+                        <button class="btn btn-primary" 
+                                hx-get="/api/schedule-form"
+                                hx-target="#modal-container"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modal-container">
+                            <i class="bi bi-plus-lg"></i> Schedule Post
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Stats Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card stat-card">
+                            <div class="card-body">
+                                <h3>{{ stats.scheduler.upcoming_posts }}</h3>
+                                <p class="mb-0">Upcoming Posts</p>
+                                <small><i class="bi bi-clock"></i> Next 7 days</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card success">
+                            <div class="card-body">
+                                <h3>{{ stats.scheduler.by_status.posted }}</h3>
+                                <p class="mb-0">Posted</p>
+                                <small><i class="bi bi-check-circle"></i> This month</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card warning">
+                            <div class="card-body">
+                                <h3>{{ stats.triggers.events_today }}</h3>
+                                <p class="mb-0">Trigger Events</p>
+                                <small><i class="bi bi-lightning"></i> Today</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card info">
+                            <div class="card-body">
+                                <h3>{{ stats.rss.active_feeds }}</h3>
+                                <p class="mb-0">RSS Feeds</p>
+                                <small><i class="bi bi-rss"></i> Active</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Content Grid -->
+                <div class="row">
+                    <!-- Upcoming Posts -->
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Upcoming Posts</h5>
+                                <a href="/scheduler" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                            <div class="card-body">
+                                {% if upcoming_posts %}
+                                    {% for post in upcoming_posts %}
+                                    <div class="post-item">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <p class="mb-1">{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}</p>
+                                                <small class="text-muted">
+                                                    <i class="bi bi-calendar"></i> {{ post.scheduled_time.strftime('%Y-%m-%d %H:%M') }}
+                                                    <span class="ms-2">
+                                                        {% for platform in post.platforms %}
+                                                        <i class="bi bi-{{ 'mastodon' if platform == 'mastodon' else 'twitter' if platform == 'twitter' else 'globe' }}"></i> {{ platform }}
+                                                        {% endfor %}
+                                                    </span>
+                                                </small>
+                                            </div>
+                                            <div>
+                                                <span class="badge bg-{{ 'success' if post.status.value == 'posted' else 'warning' if post.status.value == 'pending' else 'danger' }}">
+                                                    {{ post.status.value }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="text-muted text-center">No upcoming posts scheduled</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="col-md-4">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">Quick Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-outline-primary"
+                                            hx-get="/api/schedule-form"
+                                            hx-target="#modal-container"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modal-container">
+                                        <i class="bi bi-calendar-plus"></i> Schedule Post
+                                    </button>
+                                    <a href="/analytics" class="btn btn-outline-success">
+                                        <i class="bi bi-graph-up"></i> View Analytics
+                                    </a>
+                                    <a href="/search" class="btn btn-outline-info">
+                                        <i class="bi bi-search"></i> Search Content
+                                    </a>
+                                    <button class="btn btn-outline-warning"
+                                            hx-post="/api/refresh-feeds"
+                                            hx-trigger="click">
+                                        <i class="bi bi-arrow-clockwise"></i> Refresh Feeds
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- System Status -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">System Status</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Scheduler</span>
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle-fill"></i> Running
+                                        </span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Event Bus</span>
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle-fill"></i> Active
+                                        </span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Vector Store</span>
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle-fill"></i> Ready
+                                        </span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Rate Limiter</span>
+                                        <span class="text-success">
+                                            <i class="bi bi-check-circle-fill"></i> Enabled
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Container -->
+    <div class="modal fade" id="modal-container" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Loading...</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // HTMX event handlers
+        document.body.addEventListener('htmx:afterSwap', function(event) {
+            // Initialize modals after HTMX swap
+            if (event.detail.target.id === 'modal-container') {
+                var modal = new bootstrap.Modal(document.getElementById('modal-container'));
+                modal.show();
+            }
+        });
+    </script>
+</body>
+</html>

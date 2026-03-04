@@ -126,14 +126,14 @@ class SecurityConfig(BaseModel):
 
 class DelPHIConfig(BaseSettings):
     """Main configuration class for delPHI Oracle"""
-    
+
     app: Dict[str, Any] = Field(default={
         "name": "delPHI Oracle",
         "version": "5.0",
         "debug": False,
         "port": 8000
     })
-    
+
     nitter: NitterConfig = Field(default_factory=NitterConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     processing: ProcessingConfig = Field(default_factory=ProcessingConfig)
@@ -157,6 +157,36 @@ class DelPHIConfig(BaseSettings):
                     env_var = value[2:-1]
                     v[key] = os.getenv(env_var)
         return v
+    
+    def get(self, key: str, default: Any = None) -> Any:
+        """
+        Get config value by key (for backward compatibility).
+        
+        Args:
+            key: Configuration key (e.g., 'media_dir', 'mastodon.instance_url')
+            default: Default value if key not found
+        
+        Returns:
+            Configuration value or default
+        """
+        # Direct attribute access
+        if hasattr(self, key):
+            return getattr(self, key, default)
+        
+        # Nested access (e.g., 'mastodon.instance_url')
+        if '.' in key:
+            parts = key.split('.')
+            value = self
+            for part in parts:
+                if isinstance(value, dict):
+                    value = value.get(part, default)
+                elif hasattr(value, part):
+                    value = getattr(value, part, default)
+                else:
+                    return default
+            return value
+        
+        return default
 
 def load_config(config_path: str = "config.yaml") -> DelPHIConfig:
     """Load configuration from YAML file with environment variable overrides"""

@@ -17,15 +17,20 @@ from ..core.logging import logger, monitor_performance, StorageError
 
 class RedisManager:
     """Manages Redis operations for caching and rate limiting"""
-    
+
     def __init__(self, redis_url: Optional[str] = None):
         self.redis_url = redis_url or config.storage.redis["url"]
         self.default_ttl = config.storage.redis["ttl"]
         self._client = None
-        self._connect()
-    
+        self._connected = False
+        # Don't connect on init - use lazy connection
+        # self._connect()
+
     def _connect(self):
-        """Establish Redis connection"""
+        """Establish Redis connection (lazy initialization)"""
+        if self._connected and self._client:
+            return
+        
         try:
             self._client = redis.from_url(
                 self.redis_url,
@@ -37,16 +42,25 @@ class RedisManager:
             # Test connection
             self._client.ping()
             logger.info("Redis connection established", url=self.redis_url)
+            self._connected = True
         except Exception as e:
-            logger.error("Redis connection failed", error=str(e))
-            raise StorageError(f"Failed to connect to Redis: {str(e)}")
-    
+            logger.warning("Redis connection failed - caching disabled", error=str(e))
+            self._connected = False
+            self._client = None
+
     @property
     def client(self):
-        """Get Redis client with connection check"""
+        """Get Redis client with lazy connection"""
         if not self._client:
             self._connect()
         return self._client
+    
+    @property
+    def is_available(self) -> bool:
+        """Check if Redis is available"""
+        if not self._client:
+            self._connect()
+        return self._connected and self._client is not None
     
     def _generate_key(self, prefix: str, *args) -> str:
         """Generate Redis key with consistent format"""
