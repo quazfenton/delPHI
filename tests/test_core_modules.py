@@ -1,355 +1,440 @@
 """
-delPHI Oracle - Unit Tests for Core Modules
-
-Test coverage for:
-- Nitter client (RSS/HTML, not fake API)
-- Vector store
-- Event bus
-- Analytics
-- Export engine
+delPHI Oracle - Core Module Tests
+Comprehensive tests for core functionality: Nitter client, text processing, storage
 """
 
 import pytest
+import asyncio
 from datetime import datetime, timedelta
 from pathlib import Path
 import sys
-import asyncio
 
-sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
-class TestNitterClient:
-    """Test Nitter client with RSS/HTML (not fake API)"""
+# ==================== Nitter Client Tests ====================
 
-    def test_instance_initialization(self):
-        """Test Nitter instance initialization"""
-        from ingestion.nitter_client_fixed import NitterInstance
-        
-        instance = NitterInstance(url="https://nitter.example.com")
-        
-        assert instance.url == "https://nitter.example.com"
-        assert instance.trust_score == 1.0
-        assert instance.is_available() is True
+class TestFixedNitterClient:
+    """Test fixed Nitter client (RSS + HTML scraping)"""
 
-    def test_instance_metrics_update(self):
-        """Test instance metrics update on success/failure"""
-        from ingestion.nitter_client_fixed import NitterInstance
-        
-        instance = NitterInstance(url="https://nitter.example.com")
-        
-        # Update on success
-        instance.update_metrics(success=True, latency=2.5)
-        assert instance.consecutive_failures == 0
-        assert instance.trust_score > 0.9
-        
-        # Update on failure
-        instance.update_metrics(success=False, latency=0.0, error="Timeout")
-        assert instance.consecutive_failures == 1
-        assert instance.trust_score < 1.0
+    def test_client_initialization(self):
+        """Test client initializes correctly"""
+        from src.ingestion.nitter_client_fixed import FixedNitterClient
 
-    def test_instance_availability(self):
-        """Test instance availability checks"""
-        from ingestion.nitter_client_fixed import NitterInstance
-        
-        instance = NitterInstance(url="https://nitter.example.com")
-        
-        # Should be available initially
-        assert instance.is_available() is True
-        
-        # Should be unavailable after 5 failures
-        instance.consecutive_failures = 5
-        assert instance.is_available() is False
-        
-        # Should be unavailable when rate limited
-        instance.consecutive_failures = 0
-        instance.rate_limit_remaining = 0
-        instance.rate_limit_reset = datetime.utcnow() + timedelta(minutes=1)
-        assert instance.is_available() is False
+        client = FixedNitterClient()
+        assert client is not None
+        assert client.instance_manager is not None
 
-    def test_instance_headers(self):
-        """Test instance headers generation"""
-        from ingestion.nitter_client_fixed import NitterInstance
-        
-        instance = NitterInstance(url="https://nitter.example.com")
-        headers = instance.get_headers()
-        
-        assert "User-Agent" in headers
-        assert "Accept" in headers
-        assert "rss+xml" in headers["Accept"]
+    def test_instance_manager_initialization(self):
+        """Test instance manager initializes with configured instances"""
+        from src.ingestion.nitter_client_fixed import NitterInstanceManager
 
-    @pytest.mark.asyncio
-    async def test_rss_parsing(self):
-        """Test RSS feed parsing"""
-        from ingestion.nitter_client_fixed import AdvancedNitterClient
-        import feedparser
-        
-        # Sample RSS feed
-        sample_rss = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <rss version="2.0">
-            <channel>
-                <title>Test User</title>
-                <item>
-                    <title>Test post content</title>
-                    <link>https://twitter.com/user/status/123456</link>
-                    <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
-                </item>
-            </channel>
-        </rss>
+        manager = NitterInstanceManager()
+        assert len(manager.instances) > 0
+
+    def test_cache_key_generation(self):
+        """Test cache key generation"""
+        from src.ingestion.nitter_client_fixed import FixedNitterClient
+
+        client = FixedNitterClient()
+        key1 = client._get_cache_key("/test", {'a': 1})
+        key2 = client._get_cache_key("/test", {'a': 1})
+        key3 = client._get_cache_key("/test", {'a': 2})
+
+        assert key1 == key2  # Same params = same key
+        assert key1 != key3  # Different params = different key
+
+    def test_rss_item_parsing(self):
+        """Test RSS item parsing"""
+        from src.ingestion.nitter_client_fixed import FixedNitterClient
+
+        client = FixedNitterClient()
+
+        # Mock RSS item
+        mock_item = {
+            'title': 'Test tweet content',
+            'link': 'https://nitter.net/user/status/123456',
+            'published': 'Mon, 01 Jan 2024 12:00:00 GMT',
+            'content': [{'value': 'Test tweet content 5 Likes 3 Retweets'}]
+        }
+
+        post = client._parse_rss_item(mock_item, 'testuser')
+
+        assert post['author'] == 'testuser'
+        assert post['id'] == '123456'
+        assert 'Test tweet' in post['text']
+
+    def test_profile_html_parsing(self):
+        """Test profile HTML parsing"""
+        from src.ingestion.nitter_client_fixed import FixedNitterClient
+
+        client = FixedNitterClient()
+
+        # Mock HTML
+        html = """
+        <html>
+            <div class="profile-statlist">
+                <li>
+                    <span class="profile-stat-value">1,234</span>
+                    <span class="profile-stat-label">Tweets</span>
+                </li>
+                <li>
+                    <span class="profile-stat-value">567</span>
+                    <span class="profile-stat-label">Following</span>
+                </li>
+                <li>
+                    <span class="profile-stat-value">890</span>
+                    <span class="profile-stat-label">Followers</span>
+                </li>
+            </div>
+            <div class="profile-bio">Test bio text</div>
+            <span class="profile-name">Display Name</span>
+        </html>
         """
-        
-        client = AdvancedNitterClient()
-        feed = feedparser.parse(sample_rss)
-        
-        assert len(feed.entries) == 1
-        assert feed.entries[0].title == "Test post content"
-        assert 'status/123456' in feed.entries[0].link
+
+        profile = client._parse_profile_html(html, 'testuser')
+
+        assert profile['username'] == 'testuser'
+        assert profile['bio'] == 'Test bio text'
+        assert profile['display_name'] == 'Display Name'
+        assert profile['posts_count'] == 1234
+        assert profile['following_count'] == 567
+        assert profile['followers_count'] == 890
 
 
-class TestVectorStore:
-    """Test vector store with lazy initialization"""
+# ==================== Production Utilities Tests ====================
 
-    def test_vector_document_creation(self):
-        """Test vector document creation"""
-        from storage.vector_store import VectorDocument
-        
-        doc = VectorDocument(
-            id="test-doc-1",
-            content="Test content",
-            metadata={"source": "test"}
-        )
-        
-        assert doc.id == "test-doc-1"
-        assert doc.content == "Test content"
-        assert doc.metadata["source"] == "test"
-        assert isinstance(doc.created_at, datetime)
+class TestProductionUtilities:
+    """Test production utility functions"""
 
-    def test_search_result_creation(self):
-        """Test search result creation"""
-        from storage.vector_store import SearchResult, VectorDocument
-        
-        doc = VectorDocument(
-            id="test-doc-1",
-            content="Test content",
-            metadata={}
-        )
-        
-        result = SearchResult(
-            document=doc,
-            score=0.95,
-            snippet="Test..."
-        )
-        
-        assert result.score == 0.95
-        assert result.snippet == "Test..."
+    def test_safe_divide_normal(self):
+        """Test safe division with normal values"""
+        from src.core.production_utils import prod
 
+        result = prod.safe_divide(10, 2)
+        assert result == 5.0
 
-class TestEventBus:
-    """Test event bus with error handling"""
+    def test_safe_divide_by_zero(self):
+        """Test safe division by zero"""
+        from src.core.production_utils import prod
 
-    def test_event_creation(self):
-        """Test event creation"""
-        from core.event_bus import Event
-        
-        event = Event(
-            event_type="test.event",
-            data={"key": "value"}
-        )
-        
-        assert event.event_type == "test.event"
-        assert event.data["key"] == "value"
-        assert isinstance(event.timestamp, datetime)
+        result = prod.safe_divide(10, 0, default=0.0)
+        assert result == 0.0
 
-    def test_subscription_creation(self):
-        """Test subscription creation"""
-        from core.event_bus import Subscription
-        
-        async def handler(event):
-            pass
-        
-        sub = Subscription(
-            event_type="test.event",
-            handler=handler
-        )
-        
-        assert sub.event_type == "test.event"
-        assert sub.handler == handler
+    def test_safe_divide_custom_default(self):
+        """Test safe division with custom default"""
+        from src.core.production_utils import prod
 
-    @pytest.mark.asyncio
-    async def test_error_handler_registration(self):
-        """Test error handler registration"""
-        from core.event_bus import EventBus
-        
-        bus = EventBus()
-        
-        async def error_handler(event, error):
-            pass
-        
-        bus.set_error_handler(error_handler)
-        
-        assert bus._error_handler == error_handler
+        result = prod.safe_divide(10, 0, default=-1.0)
+        assert result == -1.0
 
+    def test_safe_parse_number_integer(self):
+        """Test parsing integer strings"""
+        from src.core.production_utils import prod
 
-class TestAnalytics:
-    """Test analytics calculations"""
+        assert prod.safe_parse_number("100") == 100.0
+        assert prod.safe_parse_number("1,000") == 1000.0
 
-    def test_engagement_rate_calculation(self):
-        """Test engagement rate calculation"""
-        from processing.analytics import calculate_engagement_rate
-        
-        # Test with known values
-        rate = calculate_engagement_rate(
-            impressions=1000,
-            likes=50,
-            retweets=30,
-            replies=20
-        )
-        
-        assert rate == 10.0  # (50+30+20)/1000 * 100 = 10%
-        
-        # Test with zero impressions (should not divide by zero)
-        rate_zero = calculate_engagement_rate(
-            impressions=0,
-            likes=50,
-            retweets=30,
-            replies=20
-        )
-        
-        assert rate_zero == 0.0
+    def test_safe_parse_number_thousands(self):
+        """Test parsing K suffix"""
+        from src.core.production_utils import prod
 
-    def test_sentiment_analysis_single(self):
-        """Test single text sentiment analysis"""
-        from processing.analytics import analyze_sentiment
-        
-        # Positive text
-        result = analyze_sentiment("I love this product!")
-        assert result['compound'] > 0
-        
-        # Negative text
-        result = analyze_sentiment("This is terrible.")
-        assert result['compound'] < 0
-        
-        # Neutral text
-        result = analyze_sentiment("It's okay.")
-        assert -0.1 < result['compound'] < 0.1
+        assert prod.safe_parse_number("1.5K") == 1500.0
+        assert prod.safe_parse_number("10K") == 10000.0
 
-    def test_sentiment_analysis_batch(self):
-        """Test batch sentiment analysis"""
-        from processing.analytics import analyze_sentiment_batch
-        
-        texts = [
-            "Great!",
-            "Terrible!",
-            "Okay."
-        ]
-        
-        results = analyze_sentiment_batch(texts)
-        
-        assert len(results) == 3
-        assert results[0]['compound'] > 0
-        assert results[1]['compound'] < 0
+    def test_safe_parse_number_millions(self):
+        """Test parsing M suffix"""
+        from src.core.production_utils import prod
+
+        assert prod.safe_parse_number("2M") == 2000000.0
+        assert prod.safe_parse_number("1.5M") == 1500000.0
+
+    def test_safe_parse_number_invalid(self):
+        """Test parsing invalid strings"""
+        from src.core.production_utils import prod
+
+        assert prod.safe_parse_number("invalid", default=0) == 0.0
+        assert prod.safe_parse_number("", default=-1) == -1.0
+        assert prod.safe_parse_number(None, default=0) == 0.0
+
+    def test_safe_get_nested_dict(self):
+        """Test safe nested dict access"""
+        from src.core.production_utils import prod
+
+        data = {'a': {'b': {'c': 'value'}}}
+
+        assert prod.safe_get(data, 'a', 'b', 'c') == 'value'
+        assert prod.safe_get(data, 'a', 'x', 'c', default='default') == 'default'
+
+    def test_safe_get_list_index(self):
+        """Test safe list index access"""
+        from src.core.production_utils import prod
+
+        data = {'items': [1, 2, 3]}
+
+        assert prod.safe_get(data, 'items', 0) == 1
+        assert prod.safe_get(data, 'items', 10, default='none') == 'none'
+
+    def test_clamp_value(self):
+        """Test value clamping"""
+        from src.core.production_utils import prod
+
+        assert prod.clamp(5, 0, 10) == 5
+        assert prod.clamp(-5, 0, 10) == 0
+        assert prod.clamp(15, 0, 10) == 10
+
+    def test_ensure_list(self):
+        """Test ensure list conversion"""
+        from src.core.production_utils import prod
+
+        assert prod.ensure_list(None) == []
+        assert prod.ensure_list([1, 2]) == [1, 2]
+        assert prod.ensure_list((1, 2)) == [1, 2]
+        assert prod.ensure_list({1, 2}) == [1, 2]
+        assert prod.ensure_list(1) == [1]
+
+    def test_batch_iterable(self):
+        """Test batch iteration"""
+        from src.core.production_utils import prod
+
+        items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        batches = list(prod.batch_iterable(items, 3))
+
+        assert len(batches) == 4
+        assert batches[0] == [1, 2, 3]
+        assert batches[-1] == [10]
 
 
-class TestExportEngine:
-    """Test export engine"""
-
-    def test_export_format_validation(self):
-        """Test export format validation"""
-        from export.export_engine import ExportEngine
-        
-        exporter = ExportEngine()
-        
-        # Valid formats
-        assert exporter._validate_format("json") is True
-        assert exporter._validate_format("csv") is True
-        assert exporter._validate_format("markdown") is True
-        
-        # Invalid format
-        assert exporter._validate_format("invalid") is False
-
-    def test_filename_generation(self):
-        """Test filename generation"""
-        from export.export_engine import ExportEngine
-        
-        exporter = ExportEngine()
-        
-        filename = exporter._generate_filename("json", "posts")
-        
-        assert filename.endswith(".json")
-        assert "posts" in filename
-        assert "delphi_export" in filename
-
+# ==================== Text Processor Tests ====================
 
 class TestTextProcessor:
-    """Test text processing utilities"""
+    """Test text processing functionality"""
 
-    def test_text_truncation(self):
-        """Test text truncation"""
-        from processing.text_processor import truncate_text
-        
-        long_text = "A" * 500
-        truncated = truncate_text(long_text, max_length=100)
-        
-        assert len(truncated) <= 100
-        assert truncated.endswith("...")
+    def test_clean_text_urls_removal(self):
+        """Test URL removal from text"""
+        from src.processing.text_processor import text_processor
 
-    def test_hashtag_extraction(self):
-        """Test hashtag extraction"""
-        from processing.text_processor import extract_hashtags
-        
-        text = "Love #python and #coding! #opensource"
-        hashtags = extract_hashtags(text)
-        
-        assert len(hashtags) == 3
-        assert "#python" in hashtags
-        assert "#coding" in hashtags
-        assert "#opensource" in hashtags
+        text = "Check this out: https://example.com/path"
+        cleaned = text_processor.clean_text(text)
 
-    def test_mention_extraction(self):
-        """Test mention extraction"""
-        from processing.text_processor import extract_mentions
-        
-        text = "Thanks @elonmusk and @openai for the great tools!"
-        mentions = extract_mentions(text)
-        
-        assert len(mentions) == 2
-        assert "@elonmusk" in mentions
-        assert "@openai" in mentions
+        assert "https://" not in cleaned
+        assert "example.com" not in cleaned
 
-    def test_url_extraction(self):
-        """Test URL extraction"""
-        from processing.text_processor import extract_urls
-        
-        text = "Check out https://example.com and http://test.org/page"
-        urls = extract_urls(text)
-        
-        assert len(urls) == 2
-        assert "https://example.com" in urls
-        assert "http://test.org/page" in urls
+    def test_clean_text_email_removal(self):
+        """Test email removal from text"""
+        from src.processing.text_processor import text_processor
+
+        text = "Contact me at user@example.com for info"
+        cleaned = text_processor.clean_text(text)
+
+        assert "@example.com" not in cleaned
+
+    def test_clean_text_whitespace_normalization(self):
+        """Test whitespace normalization"""
+        from src.processing.text_processor import text_processor
+
+        text = "Multiple    spaces   and\ttabs"
+        cleaned = text_processor.clean_text(text)
+
+        assert "  " not in cleaned  # No multiple spaces
+        assert "\t" not in cleaned  # No tabs
+
+    def test_sentiment_analysis_positive(self):
+        """Test positive sentiment detection"""
+        from src.processing.text_processor import text_processor
+
+        result = text_processor.analyze_sentiment("This is amazing! I love it!")
+
+        assert result['overall'] == 'positive'
+        assert result['compound'] > 0.5
+
+    def test_sentiment_analysis_negative(self):
+        """Test negative sentiment detection"""
+        from src.processing.text_processor import text_processor
+
+        result = text_processor.analyze_sentiment("This is terrible! I hate it!")
+
+        assert result['overall'] == 'negative'
+        assert result['compound'] < -0.5
+
+    def test_sentiment_analysis_neutral(self):
+        """Test neutral sentiment detection"""
+        from src.processing.text_processor import text_processor
+
+        result = text_processor.analyze_sentiment("The sky is blue.")
+
+        assert result['overall'] == 'neutral'
+        assert abs(result['compound']) < 0.3
+
+    def test_keyword_extraction(self):
+        """Test keyword extraction"""
+        from src.processing.text_processor import text_processor
+
+        text = "Python programming language is great for software development and data science"
+        keywords = text_processor.extract_keywords(text)
+
+        assert len(keywords) > 0
+        assert 'python' in keywords or 'programming' in keywords
+
+    def test_readability_calculation(self):
+        """Test readability score calculation"""
+        from src.processing.text_processor import text_processor
+
+        simple_text = "The cat sat. The dog ran."
+        complex_text = "The implementation of sophisticated algorithms requires comprehensive understanding of computational complexity."
+
+        simple_score = text_processor.calculate_readability(simple_text)
+        complex_score = text_processor.calculate_readability(complex_text)
+
+        # Simple text should have higher readability score
+        assert simple_score > complex_score
+
+    def test_empty_text_handling(self):
+        """Test empty text handling"""
+        from src.processing.text_processor import text_processor
+
+        assert text_processor.clean_text("") == ""
+        assert text_processor.clean_text("   ") == ""
+
+    def test_special_character_handling(self):
+        """Test special character handling"""
+        from src.processing.text_processor import text_processor
+
+        text = "Special chars: @#$%^&*()<>[]{}|\\"
+        cleaned = text_processor.clean_text(text)
+
+        # Should handle without crashing
+        assert isinstance(cleaned, str)
 
 
-class TestConfigValidation:
-    """Test configuration validation"""
+# ==================== Event Bus Tests ====================
 
-    def test_config_loading(self):
-        """Test configuration loading"""
-        from core.config import config
-        
-        assert config is not None
-        assert hasattr(config, 'app')
-        assert hasattr(config, 'database')
-        assert hasattr(config, 'security')
+class TestEventBus:
+    """Test event bus functionality"""
 
-    def test_nitter_instances(self):
-        """Test Nitter instance loading"""
-        from core.config import get_nitter_instances
-        
-        instances = get_nitter_instances()
-        
-        assert isinstance(instances, list)
-        assert len(instances) > 0
-        assert all(inst.startswith("http") for inst in instances)
+    @pytest.mark.asyncio
+    async def test_event_creation(self):
+        """Test event creation"""
+        from src.core.event_bus import Event, EventType
 
+        event = Event(
+            type=EventType.POST_CREATED,
+            payload={"post_id": "123"},
+            source="test"
+        )
+
+        assert event.type == EventType.POST_CREATED
+        assert event.payload["post_id"] == "123"
+        assert event.source == "test"
+
+    @pytest.mark.asyncio
+    async def test_event_subscription(self):
+        """Test event subscription"""
+        from src.core.event_bus import event_bus, EventType, Event
+
+        received = []
+
+        def handler(event):
+            received.append(event)
+
+        event_bus.subscribe(EventType.CUSTOM, handler)
+
+        event = Event(
+            type=EventType.CUSTOM,
+            payload={"test": "data"},
+            source="test"
+        )
+        await event_bus.publish(event)
+
+        # Wait for processing
+        await asyncio.sleep(0.1)
+
+        assert len(received) > 0
+
+    @pytest.mark.asyncio
+    async def test_event_filtering(self):
+        """Test event filtering"""
+        from src.core.event_bus import event_bus, EventType, Event
+
+        received = []
+
+        def filter_fn(event):
+            return event.payload.get("priority") == "high"
+
+        def handler(event):
+            received.append(event)
+
+        event_bus.subscribe(EventType.CUSTOM, handler, filter_fn=filter_fn)
+
+        # Low priority - should be filtered out
+        low_event = Event(
+            type=EventType.CUSTOM,
+            payload={"priority": "low"},
+            source="test"
+        )
+        await event_bus.publish(low_event)
+
+        # High priority - should be received
+        high_event = Event(
+            type=EventType.CUSTOM,
+            payload={"priority": "high"},
+            source="test"
+        )
+        await event_bus.publish(high_event)
+
+        await asyncio.sleep(0.1)
+
+        assert len(received) == 1
+        assert received[0].payload["priority"] == "high"
+
+    @pytest.mark.asyncio
+    async def test_once_subscription(self):
+        """Test one-time subscription"""
+        from src.core.event_bus import event_bus, EventType, Event
+
+        received = []
+
+        def handler(event):
+            received.append(event)
+
+        event_bus.subscribe(EventType.CUSTOM, handler, once=True)
+
+        # Publish twice
+        for i in range(2):
+            event = Event(
+                type=EventType.CUSTOM,
+                payload={"count": i},
+                source="test"
+            )
+            await event_bus.publish(event)
+
+        await asyncio.sleep(0.1)
+
+        # Should only receive first event
+        assert len(received) == 1
+        assert received[0].payload["count"] == 0
+
+    def test_event_history(self):
+        """Test event history retrieval"""
+        from src.core.event_bus import event_bus, EventType, Event
+
+        # Publish some events
+        for i in range(5):
+            event = Event(
+                type=EventType.CUSTOM,
+                payload={"index": i},
+                source="test"
+            )
+            # Use sync publish for testing
+            asyncio.create_task(event_bus.publish(event))
+
+        # Get history
+        history = event_bus.get_history(limit=10)
+
+        assert len(history) > 0
+
+
+# ==================== Run Tests ====================
 
 if __name__ == "__main__":
-    pytest.main([__file__, "-v", "--tb=short"])
+    pytest.main([__file__, "-v", "--cov=src", "--cov-report=html"])

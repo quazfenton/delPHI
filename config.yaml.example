@@ -54,6 +54,35 @@ api_keys:
   bluesky_identifier: "${BLUESKY_IDENTIFIER}"  # your-handle.bsky.social
   bluesky_password: "${BLUESKY_PASSWORD}"
   jwt_secret: "${DELPHI_JWT_SECRET}"  # Generate: openssl rand -hex 32
+  
+  # Extended Platform API Keys (NEW)
+  # Threads (Meta) - Get from Meta Developer Dashboard
+  threads_access_token: "${THREADS_ACCESS_TOKEN}"
+  threads_user_id: "${THREADS_USER_ID}"
+  
+  # LinkedIn - Get from LinkedIn Developer Dashboard
+  linkedin_access_token: "${LINKEDIN_ACCESS_TOKEN}"
+  
+  # Reddit - Get from Reddit App Preferences
+  reddit_client_id: "${REDDIT_CLIENT_ID}"
+  reddit_client_secret: "${REDDIT_CLIENT_SECRET}"
+  reddit_username: "${REDDIT_USERNAME}"
+  reddit_password: "${REDDIT_PASSWORD}"
+  
+  # Discord - Get from Discord Developer Portal
+  discord_bot_token: "${DISCORD_BOT_TOKEN}"
+  
+  # Pixelfed - Get from your Pixelfed instance settings
+  pixelfed_access_token: "${PIXELFED_ACCESS_TOKEN}"
+  
+  # Lemmy - JWT token from your Lemmy instance
+  lemmy_jwt: "${LEMMY_JWT_TOKEN}"
+  
+  # Twitter/X Official API (optional, for posting)
+  twitter_api_key: "${TWITTER_API_KEY}"
+  twitter_api_secret: "${TWITTER_API_SECRET}"
+  twitter_access_token: "${TWITTER_ACCESS_TOKEN}"
+  twitter_access_secret: "${TWITTER_ACCESS_SECRET}"
 
 # Security Configuration
 security:
@@ -76,3 +105,65 @@ analytics:
   enabled: true
   prediction_confidence_threshold: 0.5
   default_analysis_days: 30
+
+# Extended Platform Configuration (NEW)
+platforms:
+  # Mastodon/Fediverse
+  mastodon:
+    enabled: true
+    instance_url: "https://mastodon.social"
+    default_visibility: "public"  # public, unlisted, private, direct
+  
+  # Threads (Meta)
+  threads:
+    enabled: false
+    user_id: "${THREADS_USER_ID}"
+  
+  # LinkedIn
+  linkedin:
+    enabled: false
+    organization_id: ""  # Optional: post to company page instead of profile
+  
+  # Reddit
+  reddit:
+    enabled: false
+    default_subreddit: ""  # Optional: default subreddit to post to
+    user_agent: "delPHI-Oracle/5.0 by /u/${REDDIT_USERNAME}"
+  
+  # Discord
+  discord:
+    enabled: false
+    default_channel_id: ""  # Optional: default channel to post to
+  
+  # Pixelfed
+  pixelfed:
+    enabled: false
+    instance_url: "https://pixelfed.social"
+  
+  # Lemmy
+  lemmy:
+    enabled: false
+    instance_url: "https://lemmy.ml"
+    default_community: ""  # Optional: default community to post to
+
+# Multi-Posting Configuration (NEW)
+multi_posting:
+  # Enable posting to multiple platforms simultaneously
+  enabled: true
+  
+  # Default platforms to post to (if not specified)
+  default_platforms:
+    - "mastodon"
+    - "bluesky"
+  
+  # Platform-specific content adaptations
+  adapt_content_per_platform: true
+  
+  # Delay between posts to different platforms (seconds)
+  inter_platform_delay: 2
+  
+  # Continue posting to other platforms if one fails
+  continue_on_failure: true
+  
+  # Log detailed results for each platform
+  log_detailed_results: true

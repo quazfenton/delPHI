@@ -69,10 +69,41 @@ class ProductionHardening:
         raise last_exception
     
     @staticmethod
+    def safe_parse_number(value: str, default: float = 0.0) -> float:
+        """
+        Safely parse string to number, handling K/M suffixes.
+        
+        Args:
+            value: String value to parse (e.g., "1.5K", "2M", "100")
+            default: Default value if parsing fails
+        
+        Returns:
+            Parsed number or default
+        """
+        if not value:
+            return default
+        
+        try:
+            value = value.strip().upper()
+            
+            # Handle K (thousands) and M (millions) suffixes
+            if value.endswith('K'):
+                return float(value[:-1].replace(',', '')) * 1000
+            elif value.endswith('M'):
+                return float(value[:-1].replace(',', '')) * 1000000
+            elif value.endswith('B'):
+                return float(value[:-1].replace(',', '')) * 1000000000
+            else:
+                return float(value.replace(',', ''))
+                
+        except (ValueError, TypeError):
+            return default
+    
+    @staticmethod
     def safe_divide(numerator: float, denominator: float, default: float = 0.0) -> float:
         """
         Safe division that handles zero denominators.
-        
+
         Args:
             numerator: Numerator value
             denominator: Denominator value

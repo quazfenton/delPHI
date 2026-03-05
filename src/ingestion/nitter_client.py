@@ -133,21 +133,27 @@ class NitterInstanceManager:
         await asyncio.gather(*tasks, return_exceptions=True)
     
     async def _check_instance_health(self, instance: NitterInstance):
-        """Check health of a single instance"""
+        """Check health of a single instance using RSS feed (NOT fake API)"""
         start_time = time.time()
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
+                # Use RSS feed for health check - this is the REAL Nitter endpoint
+                # Nitter does NOT have /api/v1/* endpoints
                 response = await client.get(
-                    f"{instance.url}/api/v1/status",
+                    f"{instance.url}/twitter/rss",
                     headers=instance.get_headers()
                 )
                 latency = time.time() - start_time
-                
-                if response.status_code == 200:
+
+                # Check if response contains RSS feed
+                if response.status_code == 200 and 'rss' in response.text.lower():
                     instance.update_metrics(True, latency)
-                    logger.debug("Instance health check passed", 
-                               instance=instance.url, 
-                               latency=latency,
+                    logger.debug("Instance health check passed via RSS",
+                               instance=instance.url,
+                               latency=latency)
+                else:
+                    instance.update_metrics(False, latency, f"Status {response.status_code}")
+                    logger.warning(f"Instance health check failed: {instance.url}")
                                trust_score=instance.trust_score)
                 else:
                     instance.update_metrics(False, latency, f"HTTP {response.status_code}")
