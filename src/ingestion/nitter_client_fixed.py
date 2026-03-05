@@ -68,10 +68,10 @@ class NitterInstance:
 
 class NitterInstanceManager:
     """Manages multiple Nitter instances with intelligent routing"""
-    
+
     def __init__(self):
         self.instances: Dict[str, NitterInstance] = {}
-        self.last_health_check = datetime.min
+        self.last_health_check = datetime(1970, 1, 1)
         self.health_check_interval = timedelta(minutes=5)
         self._initialize_instances()
     

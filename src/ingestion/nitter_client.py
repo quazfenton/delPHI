@@ -152,11 +152,8 @@ class NitterInstanceManager:
                                instance=instance.url,
                                latency=latency)
                 else:
-                    instance.update_metrics(False, latency, f"Status {response.status_code}")
-                    logger.warning(f"Instance health check failed: {instance.url}")
-                               trust_score=instance.trust_score)
-                else:
                     instance.update_metrics(False, latency, f"HTTP {response.status_code}")
+                    logger.warning(f"Instance health check failed: {instance.url}")
         except Exception as e:
             latency = time.time() - start_time
             instance.update_metrics(False, latency, str(e))
