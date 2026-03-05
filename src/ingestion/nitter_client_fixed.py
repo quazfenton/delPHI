@@ -34,8 +34,8 @@ class NitterInstance:
     last_error: Optional[str] = None
     consecutive_failures: int = 0
     trust_score: float = 1.0
-    last_health_check: datetime = field(default_factory=datetime.min)
-    
+    last_health_check: datetime = field(default_factory=lambda: datetime(1970, 1, 1))
+
     def update_metrics(self, success: bool, latency: float, error: Optional[str] = None):
         """Update instance metrics based on request result"""
         self.latency = 0.9 * self.latency + 0.1 * latency
@@ -538,11 +538,11 @@ class FixedNitterClient:
         if cached:
             logger.debug("Cache hit for search", query=query)
             return cached
-        
+
         try:
             # Build search URL
-            params = {'q': query, 'f=tweets'}
-            
+            params = {'q': query, 'f': 'tweets'}
+
             if since:
                 params['since'] = since
             if until:
