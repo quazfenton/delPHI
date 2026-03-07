@@ -10,7 +10,6 @@ This module provides production-ready enhancements:
 """
 
 import os
-import sys
 import json
 import hashlib
 import hmac
@@ -20,7 +19,6 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Dict, Any, List, Tuple
-from contextlib import contextmanager
 from dataclasses import dataclass, asdict
 
 logger = logging.getLogger(__name__)
@@ -263,7 +261,6 @@ class DatabaseBackup:
         Args:
             scheduler: APScheduler instance
         """
-        from apscheduler.schedulers.background import BackgroundScheduler
         
         scheduler.add_job(
             func=self.create_backup,

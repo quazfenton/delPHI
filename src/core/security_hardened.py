@@ -13,7 +13,7 @@ Security Features:
 - Request sanitization
 """
 
-from typing import Optional, Dict, List, Any, Callable
+from typing import Optional, Dict, List
 from datetime import datetime, timedelta
 import hashlib
 import secrets
@@ -21,16 +21,15 @@ import os
 import re
 import html
 
-from fastapi import HTTPException, status, Depends, Request, Response
+from fastapi import HTTPException, status, Depends, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials, APIKeyHeader
-from pydantic import BaseModel, SecretStr, Field, validator
+from pydantic import BaseModel
 import jwt
 from passlib.context import CryptContext
 
-from ..core.config import config, get_api_key
+from ..core.config import get_api_key
 from ..core.logging import logger
 from ..storage.sqlite_manager import sqlite_manager
-from ..core.production_utils import prod
 
 
 # ==================== Password Hashing ====================

@@ -12,7 +12,6 @@ import httpx
 import asyncio
 import time
 from typing import List, Dict, Optional, Any
-from urllib.parse import quote
 from datetime import datetime, timedelta
 import hashlib
 from dataclasses import dataclass, field
@@ -20,8 +19,8 @@ from bs4 import BeautifulSoup
 import feedparser
 import re
 
-from ..core.config import config, get_nitter_instances
-from ..core.logging import logger, monitor_performance, retry_with_backoff, IngestionError
+from ..core.config import get_nitter_instances
+from ..core.logging import logger, monitor_performance, IngestionError
 from ..core.production_utils import prod, retry_on_failure
 
 
@@ -223,11 +222,11 @@ class FixedNitterClient:
             instance.update_metrics(True, latency)
             return response.text
             
-        except httpx.TimeoutException as e:
+        except httpx.TimeoutException:
             latency = time.time() - start_time
             instance.update_metrics(False, latency, "Timeout")
             raise IngestionError(f"Request timeout to {instance.url}")
-        except httpx.ConnectError as e:
+        except httpx.ConnectError:
             latency = time.time() - start_time
             instance.update_metrics(False, latency, "Connection error")
             raise IngestionError(f"Connection error to {instance.url}")

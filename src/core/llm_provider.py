@@ -6,13 +6,12 @@ Support for multiple LLM providers: OpenAI, Anthropic, Ollama, llama.cpp, Google
 import asyncio
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Optional, Dict, Any, List, AsyncIterator
+from typing import Optional, Dict, List, AsyncIterator
 from dataclasses import dataclass
-from datetime import datetime
 import httpx
 import json
 
-from ..core.config import config, get_api_key
+from ..core.config import get_api_key
 from ..core.logging import logger, monitor_performance, ProcessingError
 
 

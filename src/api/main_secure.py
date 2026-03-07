@@ -3,29 +3,22 @@ delPHI Oracle - Secure FastAPI Server
 REST API endpoints with authentication, rate limiting, and security hardening
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, Depends, status, Request
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timedelta
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 import os
 
-from ..core.config import config
 from ..core.logging import logger
 from ..core.security_enhanced import (
     create_access_token,
-    verify_token,
-    get_password_hash,
-    verify_password,
     create_user,
     authenticate_user,
-    get_user_by_email,
     create_api_key,
     get_user_api_keys,
     revoke_api_key,
-    get_current_user,
     get_current_active_user,
     api_key_or_jwt_auth,
     init_users_table,
@@ -33,23 +26,18 @@ from ..core.security_enhanced import (
     UserLogin
 )
 from ..api.rate_limiter import (
-    rate_limiter,
     init_rate_limiter,
     shutdown_rate_limiter,
     RateLimitMiddleware,
-    RateLimitTiers,
     rate_limit
 )
 
 # Import existing modules
-from ..synthesis.reworder import fetch_reword_and_post, ContentStyle, Platform, AdvancedReworder, RewordingRequest
+from ..synthesis.reworder import ContentStyle, Platform, AdvancedReworder, RewordingRequest
 from ..synthesis.aggregator import scheduled_aggregation
-from ..processing.media_collector import collect_profile_media
 from ..processing.diff_tracker import diff_tracker
-from ..processing.export_engine import export_engine
 from ..ingestion.rss_watcher import rss_watcher
-from ..agents.trigger_engine import trigger_engine, TriggerType
-from ..search.query_parser import query_parser
+from ..agents.trigger_engine import trigger_engine
 
 # Import extended routes
 from .extended_routes import router as extended_router

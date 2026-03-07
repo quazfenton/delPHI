@@ -5,18 +5,17 @@ Now with multi-provider LLM support (OpenAI, Ollama, Anthropic, Gemini)
 """
 
 import asyncio
-from typing import List, Dict, Optional, Tuple, Any
+from typing import List, Dict, Optional, Any
 from datetime import datetime
 import re
-import json
 from dataclasses import dataclass
 from enum import Enum
 
 from ..core.config import config, get_api_key
 from ..core.logging import logger, monitor_performance, ProcessingError
-from ..storage.redis_manager import redis_manager, redis_cache
+from ..storage.redis_manager import redis_cache
 from ..processing.text_processor import text_processor
-from ..core.llm_provider import llm_router, LLMProvider, LLMRequest, generate_text
+from ..core.llm_provider import llm_router, LLMProvider, LLMRequest
 
 class ContentStyle(Enum):
     """Content style options for rewording"""
@@ -700,7 +699,6 @@ class ContentFetcher:
         """Fetch a tweet by ID"""
         if use_nitter:
             try:
-                from ..ingestion.nitter_client import NitterClient
                 from ..ingestion.source_manager import source_manager
                 
                 client = await source_manager.get_healthy_client()

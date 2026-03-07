@@ -20,7 +20,7 @@ try:
 except ImportError:
     JWT_AVAILABLE = False
 
-from ..core.config import config, get_api_key
+from ..core.config import get_api_key
 from ..core.logging import logger
 from ..storage.sqlite_manager import sqlite_manager
 

@@ -9,14 +9,11 @@ from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 from enum import Enum
 import json
-import hashlib
 import uuid
 
-from ..core.config import config
 from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
-from ..synthesis.reworder import AdvancedReworder, RewordingRequest, ContentStyle, Platform
-from ..core.production_utils import prod
+from ..synthesis.reworder import ContentStyle
 
 # Import platform clients with error handling
 try:

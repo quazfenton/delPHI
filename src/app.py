@@ -4,7 +4,6 @@ Wires all modules together for production use
 """
 
 import asyncio
-import os
 import sys
 from pathlib import Path
 from typing import Optional
@@ -15,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.core.config_enhanced import get_config, validate_config
 from src.core.logging import logger, setup_logging
 from src.core.event_bus import event_bus, EventType, publish_event
-from src.core.production_utils import prod
 
 
 class DelPHIApplication:

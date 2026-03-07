@@ -26,16 +26,13 @@ All frontends are:
 import httpx
 import asyncio
 import time
-from typing import List, Dict, Optional, Any, Tuple
+from typing import List, Dict, Optional, Any
 from urllib.parse import quote, urljoin
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
-import feedparser
 from bs4 import BeautifulSoup
-import json
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, retry_with_backoff, IngestionError
+from ..core.logging import logger, retry_with_backoff, IngestionError
 
 
 # ============================================================================

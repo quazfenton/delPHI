@@ -14,7 +14,7 @@ import shutil
 import tarfile
 import hashlib
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, List, Any
 import sqlite3
@@ -55,7 +55,7 @@ class BackupManager:
         # Create backup directory if it doesn't exist
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         
-        logger.info(f"Backup manager initialized", extra={
+        logger.info("Backup manager initialized", extra={
             "backup_dir": str(self.backup_dir),
             "max_backups": max_backups,
             "compression": compression

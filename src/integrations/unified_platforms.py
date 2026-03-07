@@ -20,16 +20,13 @@ from typing import List, Dict, Optional, Any, Tuple
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 from enum import Enum
-from pathlib import Path
 import json
-import re
-import hashlib
 
 import httpx
 
 from ..core.config import config, get_api_key
 from ..core.logging import logger, monitor_performance, ProcessingError
-from ..core.production_utils import prod, retry_on_failure
+from ..core.production_utils import retry_on_failure
 
 
 class PlatformType(Enum):

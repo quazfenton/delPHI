@@ -4,10 +4,9 @@ FastAPI rate limiting using Redis and sliding window algorithm
 """
 
 import time
-from typing import Optional, Dict, List, Callable
-from datetime import datetime, timedelta
+from typing import Optional, Dict, Callable
+from datetime import datetime
 from functools import wraps
-import asyncio
 
 try:
     import redis.asyncio as aioredis
@@ -22,7 +21,6 @@ except ImportError:
 
 from fastapi import Request, HTTPException, status
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBearer
 
 from ..core.config import config
 from ..core.logging import logger

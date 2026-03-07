@@ -5,15 +5,14 @@ Provides high-performance caching and rate limiting using Redis
 
 import redis
 import json
-import pickle
-from typing import Any, Optional, List, Dict, Union
-from datetime import datetime, timedelta
+from typing import Any, Optional, List, Dict
+from datetime import datetime
 import hashlib
 import asyncio
 from functools import wraps
 
 from ..core.config import config
-from ..core.logging import logger, monitor_performance, StorageError
+from ..core.logging import logger, monitor_performance
 
 class RedisManager:
     """Manages Redis operations for caching and rate limiting"""

@@ -5,17 +5,16 @@ Provides robust Nitter API access with failover, rate limiting, and session mana
 
 import httpx
 import asyncio
-import random
 import time
-from typing import List, Dict, Optional, Any, Tuple
-from urllib.parse import quote, urljoin
+from typing import List, Dict, Optional
+from urllib.parse import quote
 from datetime import datetime, timedelta
 import json
 import hashlib
 from dataclasses import dataclass, field
 
 from ..core.config import config, get_nitter_instances
-from ..core.logging import logger, monitor_performance, retry_with_backoff, DelPHIError, RateLimitError, IngestionError
+from ..core.logging import logger, monitor_performance, retry_with_backoff, RateLimitError, IngestionError
 
 @dataclass
 class NitterInstance:

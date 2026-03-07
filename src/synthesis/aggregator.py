@@ -3,11 +3,9 @@ delPHI Oracle - Content Aggregator
 Gathers content from multiple accounts, selects top topics, and creates synthesized threads
 """
 
-import asyncio
-from typing import List, Dict, Optional, Tuple, Any
-from datetime import datetime, timedelta
+from typing import List, Dict, Optional, Any
+from datetime import datetime
 from dataclasses import dataclass
-from collections import Counter
 import json
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -15,8 +13,7 @@ from sklearn.cluster import KMeans
 from sklearn.decomposition import LatentDirichletAllocation
 import numpy as np
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 from ..ingestion.source_manager import source_manager
 from .reworder import AdvancedReworder, RewordingRequest, ContentStyle, Platform, thread_poster

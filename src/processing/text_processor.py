@@ -5,23 +5,20 @@ Provides NLP capabilities including embeddings, sentiment analysis, topic modeli
 
 import spacy
 import numpy as np
-from typing import List, Dict, Optional, Tuple, Any
-from datetime import datetime
+from typing import List, Dict, Optional, Tuple
 from collections import Counter, defaultdict
 import re
-import hashlib
 from dataclasses import dataclass
 
 from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.cluster import KMeans, DBSCAN
+from sklearn.cluster import KMeans
 from sklearn.decomposition import LatentDirichletAllocation
-from sklearn.metrics.pairwise import cosine_similarity
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from ..core.config import config
 from ..core.logging import logger, monitor_performance, ProcessingError
-from ..storage.redis_manager import redis_manager, redis_cache
+from ..storage.redis_manager import redis_cache
 
 @dataclass
 class ProcessedText:

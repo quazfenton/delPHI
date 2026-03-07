@@ -3,7 +3,6 @@ delPHI Oracle - Media Collector
 Scrapes, stores, and manages media (images, videos) from social media profiles
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +16,7 @@ from PIL import Image
 import io
 
 from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 
 

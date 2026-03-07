@@ -24,7 +24,7 @@ import struct
 import time
 import json
 from typing import Optional, Dict, List, Tuple, Any
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 try:
@@ -34,8 +34,6 @@ except ImportError:
     QR_AVAILABLE = False
 
 from .logging import logger
-from .config import config
-from .security import verify_password, get_password_hash
 
 
 class TOTPAuthenticator:

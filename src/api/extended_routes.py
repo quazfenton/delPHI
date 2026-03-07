@@ -4,7 +4,6 @@ Additional endpoints for alternative platform integrations
 """
 
 from fastapi import APIRouter, HTTPException
-from typing import Optional
 
 from ..integrations.extended_platforms import (
     piped, libreddit, teddit, whoogle, searxng, lingva, simplytranslate,

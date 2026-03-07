@@ -3,21 +3,18 @@ delPHI Oracle - Web Dashboard
 FastAPI + HTMX web interface for delPHI
 """
 
-from fastapi import FastAPI, Request, Depends, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from fastapi.security import HTTPBearer
-from typing import Optional, Dict, Any
-from datetime import datetime, timedelta
+from typing import Optional
+from datetime import datetime
 import os
 
-from ..core.config import config
 from ..core.logging import logger
-from ..core.security_enhanced import get_current_active_user
 from ..agents.scheduler import scheduler, get_upcoming_posts
 from ..processing.analytics import analytics_engine, get_engagement_metrics, predict_performance
-from ..storage.vector_store import search_engine, semantic_search
+from ..storage.vector_store import semantic_search
 from ..ingestion.rss_watcher import rss_watcher
 from ..agents.trigger_engine import trigger_engine
 

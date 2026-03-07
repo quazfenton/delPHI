@@ -4,12 +4,11 @@ Event-driven architecture for decoupled communication between modules
 """
 
 import asyncio
-from typing import Callable, Dict, List, Optional, Any, Set
+from typing import Callable, Dict, List, Optional, Any
 from dataclasses import dataclass, field
 from enum import Enum
 from datetime import datetime
 import time
-import json
 import hashlib
 
 from ..core.logging import logger

@@ -3,7 +3,6 @@ delPHI Oracle - Analytics Engine
 Engagement analytics, trend analysis, and content performance prediction
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any, Tuple
 from datetime import datetime, timedelta
 from dataclasses import dataclass
@@ -11,7 +10,6 @@ from enum import Enum
 import json
 import numpy as np
 
-from ..core.config import config
 from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 from ..processing.text_processor import text_processor

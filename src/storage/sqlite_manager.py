@@ -5,13 +5,13 @@ Handles structured data storage with SQLite for posts, profiles, and metadata
 
 import sqlite3
 import json
-from typing import List, Dict, Optional, Any, Tuple
+from typing import List, Dict, Optional, Any
 from datetime import datetime
 from pathlib import Path
 import hashlib
 from contextlib import contextmanager
 
-from ..core.config import config, get_storage_path
+from ..core.config import get_storage_path
 from ..core.logging import logger, monitor_performance, StorageError
 
 class SQLiteManager:

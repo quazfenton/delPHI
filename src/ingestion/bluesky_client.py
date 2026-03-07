@@ -6,17 +6,14 @@ AT Protocol Docs: https://atproto.com/
 Bluesky API Docs: https://docs.bsky.app/
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field
 import re
-import hashlib
-import time
 
 import httpx
 
-from ..core.config import config, get_api_key
+from ..core.config import get_api_key
 from ..core.logging import logger, monitor_performance, retry_with_backoff, ProcessingError
 
 

@@ -3,7 +3,6 @@ delPHI Oracle - Trigger Engine
 Rule-based automation and alert system
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any, Callable
 from datetime import datetime, timedelta
 from dataclasses import dataclass
@@ -11,8 +10,7 @@ from enum import Enum
 import json
 import re
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 
 

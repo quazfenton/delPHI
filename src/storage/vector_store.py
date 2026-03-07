@@ -3,8 +3,7 @@ delPHI Oracle - Vector Database Integration
 Semantic search and content indexing using ChromaDB
 """
 
-import asyncio
-from typing import List, Dict, Optional, Any, Union
+from typing import List, Dict, Optional, Any
 from datetime import datetime
 from dataclasses import dataclass
 import hashlib
@@ -19,9 +18,7 @@ except ImportError:
     CHROMADB_AVAILABLE = False
     chromadb = None
 
-import numpy as np
 
-from ..core.config import config
 from ..core.logging import logger, monitor_performance, ProcessingError
 from ..storage.sqlite_manager import sqlite_manager
 from ..processing.text_processor import text_processor

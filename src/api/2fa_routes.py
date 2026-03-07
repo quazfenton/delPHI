@@ -10,9 +10,8 @@ Endpoints:
 - GET /api/2fa/status - Get 2FA status
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Body, Request
-from fastapi.responses import JSONResponse
-from typing import Optional, Dict, Any
+from fastapi import APIRouter, HTTPException, Depends
+from typing import Dict
 from pydantic import BaseModel, EmailStr
 
 from ..core.two_factor import (
@@ -23,7 +22,7 @@ from ..core.two_factor import (
     regenerate_backup_codes,
     get_2fa_status
 )
-from ..core.security import verify_token, get_password_hash
+from ..core.security import verify_token
 from ..core.logging import logger
 
 router = APIRouter(prefix="/api/2fa", tags=["2fa"])

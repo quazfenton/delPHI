@@ -13,14 +13,12 @@ Security Features Implemented:
 - Audit logging
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, Depends, status, Request, Response
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, Depends, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict
 from datetime import datetime, timedelta
 from pydantic import BaseModel, Field, EmailStr, validator
-import os
 import time
 
 from ..core.config import config
@@ -28,21 +26,10 @@ from ..core.logging import logger
 from ..core.security_hardened import (
     # Authentication
     create_access_token,
-    verify_token,
-    get_password_hash,
-    verify_password,
     create_user,
     authenticate_user,
-    get_user_by_id,
-    get_current_user,
     get_current_active_user,
-    get_current_admin_user,
-    
-    # API Keys
     create_api_key_record,
-    verify_api_key,
-    
-    # Security utilities
     InputSanitizer,
     RateLimitChecker,
     add_security_headers,

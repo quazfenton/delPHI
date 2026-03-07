@@ -9,9 +9,9 @@ Endpoints:
 - GET /api/backup/stats - Get backup statistics
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Query, Body
+from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import JSONResponse
-from typing import Optional, List, Dict, Any
+from typing import Dict
 from pydantic import BaseModel
 
 from ..core.backup import (

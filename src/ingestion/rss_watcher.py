@@ -14,8 +14,7 @@ import feedparser
 import httpx
 from bs4 import BeautifulSoup
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 
 

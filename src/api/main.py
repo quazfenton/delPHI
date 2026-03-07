@@ -9,11 +9,11 @@ SECURITY ENHANCED:
 - SQL injection prevention (parameterized queries)
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, Depends, Security, Request
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Security, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import List, Optional, Dict, Any
-from datetime import datetime, timedelta
+from datetime import datetime
 from pydantic import BaseModel
 import jwt
 import os
@@ -21,11 +21,9 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
-from ..core.config import config
 from ..core.logging import logger
-from ..synthesis.reworder import fetch_reword_and_post, ContentStyle, Platform
+from ..synthesis.reworder import ContentStyle, Platform
 from ..synthesis.aggregator import scheduled_aggregation
-from ..processing.media_collector import collect_profile_media
 from ..processing.diff_tracker import diff_tracker
 from ..processing.export_engine import export_engine
 from ..ingestion.rss_watcher import rss_watcher
