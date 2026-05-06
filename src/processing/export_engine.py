@@ -7,7 +7,7 @@ import asyncio
 from typing import List, Dict, Optional, Any, Union
 from datetime import datetime
 from pathlib import Path
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 import json
 import csv
 

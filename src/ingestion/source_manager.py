@@ -5,7 +5,7 @@ Coordinates data ingestion from multiple sources including Nitter, RSS, files, a
 
 import asyncio
 import hashlib
-from typing import List, Dict, Optional, Any, AsyncGenerator, Union
+from typing import List, Dict, Optional, Union
 from datetime import datetime, timedelta
 from pathlib import Path
 import feedparser
@@ -14,10 +14,8 @@ from bs4 import BeautifulSoup
 import PyPDF2
 import csv
 from urllib.parse import urljoin, urlparse
-import mimetypes
 
 from .nitter_client import nitter_client
-from ..core.config import config
 from ..core.logging import logger, monitor_performance, ErrorAggregator, IngestionError
 
 class RSSWatcher:

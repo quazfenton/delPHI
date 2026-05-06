@@ -11,7 +11,6 @@ from dataclasses import dataclass
 import hashlib
 import json
 import csv
-import mimetypes
 
 try:
     import PyPDF2
@@ -25,8 +24,7 @@ try:
 except ImportError:
     PANDAS_AVAILABLE = False
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 
 

@@ -5,13 +5,13 @@ Handles structured data storage with SQLite for posts, profiles, and metadata
 
 import sqlite3
 import json
-from typing import List, Dict, Optional, Any, Tuple
+from typing import List, Dict, Optional, Any
 from datetime import datetime
 from pathlib import Path
 import hashlib
 from contextlib import contextmanager
 
-from ..core.config import config, get_storage_path
+from ..core.config import get_storage_path
 from ..core.logging import logger, monitor_performance, StorageError
 
 class SQLiteManager:
@@ -491,35 +491,79 @@ class SQLiteManager:
         """Get database statistics"""
         with self.get_connection() as conn:
             stats = {}
-            
+
             # Post counts by source
             post_counts = conn.execute("""
-                SELECT source, COUNT(*) as count 
-                FROM posts 
+                SELECT source, COUNT(*) as count
+                FROM posts
                 GROUP BY source
             """).fetchall()
             stats["posts_by_source"] = {row["source"]: row["count"] for row in post_counts}
-            
+
             # Total posts
             total_posts = conn.execute("SELECT COUNT(*) as count FROM posts").fetchone()
             stats["total_posts"] = total_posts["count"]
-            
+
             # Total profiles
             total_profiles = conn.execute("SELECT COUNT(*) as count FROM profiles").fetchone()
             stats["total_profiles"] = total_profiles["count"]
-            
+
             # Recent activity (last 24 hours)
             recent_posts = conn.execute("""
-                SELECT COUNT(*) as count FROM posts 
+                SELECT COUNT(*) as count FROM posts
                 WHERE created_at > datetime('now', '-1 day')
             """).fetchone()
             stats["recent_posts_24h"] = recent_posts["count"]
-            
+
             # Database size
             db_size = Path(self.db_path).stat().st_size
             stats["db_size_mb"] = round(db_size / (1024 * 1024), 2)
-            
+
             return stats
+    
+    def execute(self, query: str, params: tuple = ()) -> Optional[sqlite3.Cursor]:
+        """
+        Execute a SQL query.
+        
+        Args:
+            query: SQL query to execute
+            params: Query parameters
+        
+        Returns:
+            Cursor object or None for INSERT/UPDATE/DELETE
+        """
+        with self.get_connection() as conn:
+            cursor = conn.execute(query, params)
+            conn.commit()
+            return cursor
+    
+    def fetch_one(self, query: str, params: tuple = ()) -> Optional[sqlite3.Row]:
+        """
+        Fetch one row from database.
+        
+        Args:
+            query: SQL query
+            params: Query parameters
+        
+        Returns:
+            Single row or None
+        """
+        with self.get_connection() as conn:
+            return conn.execute(query, params).fetchone()
+    
+    def fetch_all(self, query: str, params: tuple = ()) -> List[sqlite3.Row]:
+        """
+        Fetch all rows from database.
+        
+        Args:
+            query: SQL query
+            params: Query parameters
+        
+        Returns:
+            List of rows
+        """
+        with self.get_connection() as conn:
+            return conn.execute(query, params).fetchall()
 
 # Global SQLite manager instance
 sqlite_manager = SQLiteManager()

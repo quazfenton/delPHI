@@ -3,15 +3,13 @@ delPHI Oracle - Diff Tracker
 Tracks changes in profiles, posts, and content over time
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any
-from datetime import datetime, timedelta
+from datetime import datetime
 from dataclasses import dataclass
 import json
 import difflib
 
-from ..core.config import config
-from ..core.logging import logger, monitor_performance, ProcessingError
+from ..core.logging import logger, monitor_performance
 from ..storage.sqlite_manager import sqlite_manager
 from ..ingestion.source_manager import source_manager
 
@@ -60,11 +58,11 @@ class PostSnapshot:
 
 class DiffTracker:
     """Tracks and analyzes changes over time"""
-    
+
     def __init__(self):
-        self.profiles_table = "profile_snapshots"
-        self.posts_table = "post_snapshots"
-        self.diffs_table = "profile_diffs"
+        self.profiles_table = "diff_profile_snapshots"  # Use different table name to avoid conflicts
+        self.posts_table = "diff_post_snapshots"
+        self.diffs_table = "diff_profile_diffs"
         self._ensure_tables()
     
     def _ensure_tables(self):

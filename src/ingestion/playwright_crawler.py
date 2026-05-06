@@ -3,9 +3,7 @@ delPHI Oracle - Playwright Crawler
 Headless browser fallback for when Nitter API fails
 """
 
-import asyncio
 from typing import List, Dict, Optional, Any
-from datetime import datetime
 from dataclasses import dataclass
 
 try:
@@ -14,7 +12,6 @@ try:
 except ImportError:
     PLAYWRIGHT_AVAILABLE = False
 
-from ..core.config import config
 from ..core.logging import logger, monitor_performance, ProcessingError
 
 

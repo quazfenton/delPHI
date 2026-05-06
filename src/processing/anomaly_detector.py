@@ -4,7 +4,6 @@ Real-time anomaly and novelty detection for engagement and sentiment shifts
 """
 
 from typing import List, Dict, Optional, Any
-from datetime import datetime
 import numpy as np
 from sklearn.ensemble import IsolationForest
 

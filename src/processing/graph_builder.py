@@ -5,15 +5,12 @@ Builds and analyzes social interaction graphs from various data sources
 
 import networkx as nx
 import numpy as np
-from typing import List, Dict, Optional, Tuple, Set, Any
-from datetime import datetime, timedelta
-from collections import defaultdict, Counter
-import json
+from typing import List, Dict, Optional, Any
+from datetime import datetime
+from collections import defaultdict
 from dataclasses import dataclass, asdict
 
-from ..core.config import config
 from ..core.logging import logger, monitor_performance, ProcessingError
-from ..storage.sqlite_manager import sqlite_manager
 from ..ingestion.nitter_client import nitter_client
 
 @dataclass

@@ -1,19 +1,29 @@
 """
 delPHI Oracle - FastAPI Server
 REST API endpoints for the delPHI system
+
+SECURITY ENHANCED:
+- JWT authentication
+- Rate limiting
+- CORS restricted to configured origins
+- SQL injection prevention (parameterized queries)
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Security, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel
+import jwt
+import os
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
-from ..core.config import config
 from ..core.logging import logger
-from ..synthesis.reworder import fetch_reword_and_post, ContentStyle, Platform
+from ..synthesis.reworder import ContentStyle, Platform
 from ..synthesis.aggregator import scheduled_aggregation
-from ..processing.media_collector import collect_profile_media
 from ..processing.diff_tracker import diff_tracker
 from ..processing.export_engine import export_engine
 from ..ingestion.rss_watcher import rss_watcher
@@ -22,6 +32,52 @@ from ..search.query_parser import query_parser
 
 # Import extended routes
 from .extended_routes import router as extended_router
+
+
+# ============================================================================
+# Security Configuration
+# ============================================================================
+
+# JWT Configuration
+JWT_SECRET = os.getenv("JWT_SECRET", "change-this-in-production")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24
+
+# Rate Limiting
+limiter = Limiter(key_func=get_remote_address)
+
+# Security scheme
+security = HTTPBearer(auto_error=False)
+
+
+def verify_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> Optional[Dict]:
+    """
+    Verify JWT token from Authorization header.
+    
+    Returns:
+        Token payload if valid, None if no token or invalid
+    """
+    if not credentials:
+        return None
+    
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            JWT_SECRET,
+            algorithms=[JWT_ALGORITHM]
+        )
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+
+def require_auth(payload: Dict = Depends(verify_token)) -> Dict:
+    """Require authentication - raise 401 if not authenticated"""
+    if not payload:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return payload
 
 
 # Pydantic models
@@ -56,18 +112,24 @@ app = FastAPI(
 # Include extended routes
 app.include_router(extended_router)
 
-# CORS middleware
+# Add rate limiter to app state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS middleware - RESTRICTED to configured origins
+allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,  # RESTRICTED - not "*"
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],  # RESTRICTED methods
+    allow_headers=["Authorization", "Content-Type"],  # RESTRICTED headers
 )
 
 
 @app.get("/")
-async def root():
+@limiter.limit("10/minute")
+async def root(request: Request):
     """API root"""
     return {
         "name": "delPHI Oracle API",
@@ -78,18 +140,20 @@ async def root():
 
 
 @app.get("/health")
-async def health():
+@limiter.limit("30/minute")
+async def health(request: Request):
     """Health check"""
     return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
 
 
 # Rewording endpoints
 @app.post("/reword")
-async def reword_content(request: RewordRequest, background: BackgroundTasks):
-    """Reword content and optionally post"""
+@limiter.limit("20/minute")
+async def reword_content(request: RewordRequest, background: BackgroundTasks, user: Dict = Depends(require_auth)):
+    """Reword content and optionally post (requires authentication)"""
     try:
         from ..synthesis.reworder import AdvancedReworder, RewordingRequest
-        
+
         reworder = AdvancedReworder()
         reword_req = RewordingRequest(
             original_content=request.content,
@@ -97,14 +161,15 @@ async def reword_content(request: RewordRequest, background: BackgroundTasks):
             target_platform=Platform(request.platform),
             split_into_thread=True
         )
-        
+
         result = await reworder.reword_content(reword_req)
-        
+
         return {
             "success": True,
             "reworded_text": result.reworded_text,
             "thread_parts": result.thread_parts,
-            "word_count": result.word_count
+            "word_count": result.word_count,
+            "user": user.get("sub", "anonymous")
         }
     except Exception as e:
         logger.error("Reword API error", error=str(e))

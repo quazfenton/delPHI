@@ -1,21 +1,21 @@
 """
 delPHI Oracle - Advanced Content Rewording and Thread Generation
 Provides intelligent content transformation, thread splitting, and multi-platform adaptation
+Now with multi-provider LLM support (OpenAI, Ollama, Anthropic, Gemini)
 """
 
-import openai
 import asyncio
-from typing import List, Dict, Optional, Tuple, Any
+from typing import List, Dict, Optional, Any
 from datetime import datetime
 import re
-import json
 from dataclasses import dataclass
 from enum import Enum
 
 from ..core.config import config, get_api_key
 from ..core.logging import logger, monitor_performance, ProcessingError
-from ..storage.redis_manager import redis_manager, redis_cache
+from ..storage.redis_manager import redis_cache
 from ..processing.text_processor import text_processor
+from ..core.llm_provider import llm_router, LLMProvider, LLMRequest
 
 class ContentStyle(Enum):
     """Content style options for rewording"""
@@ -46,6 +46,7 @@ class RewordingRequest:
     preserve_hashtags: bool = True
     add_context: bool = False
     split_into_thread: bool = False
+    llm_provider: Optional[LLMProvider] = None  # New: allow provider selection
 
 @dataclass
 class RewordedContent:
@@ -61,12 +62,24 @@ class RewordedContent:
     sentiment_change: Dict[str, float]
     key_topics_preserved: List[str]
     processing_time: float
+    llm_provider: Optional[LLMProvider] = None  # New: track which provider was used
+    cost_usd: float = 0.0  # New: track cost
 
 class AdvancedReworder:
-    """Advanced content rewording with AI and rule-based approaches"""
+    """
+    Advanced content rewording with multi-provider LLM support and rule-based approaches.
     
-    def __init__(self):
-        self.openai_client = None
+    Supports:
+    - OpenAI (GPT-4o, GPT-4o-mini, GPT-3.5)
+    - Ollama (local LLMs: llama3.1, mistral, mixtral, etc.)
+    - Anthropic (Claude 3)
+    - Google (Gemini)
+    - Automatic fallback on provider failure
+    - Rule-based fallback when no LLM available
+    """
+
+    def __init__(self, preferred_provider: Optional[LLMProvider] = None):
+        self.preferred_provider = preferred_provider
         self.platform_limits = {
             Platform.TWITTER: 280,
             Platform.MASTODON: 500,
@@ -74,62 +87,65 @@ class AdvancedReworder:
             Platform.REDDIT: 10000,
             Platform.BLOG: None
         }
-        self._initialize_openai()
-    
-    def _initialize_openai(self):
-        """Initialize OpenAI client if API key is available"""
-        api_key = get_api_key("openai")
-        if api_key:
-            openai.api_key = api_key
-            self.openai_client = openai
-            logger.info("OpenAI client initialized")
+        self._check_llm_availability()
+
+    def _check_llm_availability(self):
+        """Check which LLM providers are available"""
+        available_providers = list(llm_router.providers.keys())
+        
+        if not available_providers:
+            logger.warning("No LLM providers available - will use rule-based rewording only")
         else:
-            logger.warning("OpenAI API key not found, using rule-based rewording only")
+            logger.info("LLM providers available", 
+                       providers=[p.value for p in available_providers],
+                       preferred=self.preferred_provider.value if self.preferred_provider else "auto")
     
     @monitor_performance("content_reword")
     async def reword_content(self, request: RewordingRequest) -> RewordedContent:
         """Reword content according to specifications"""
         start_time = datetime.utcnow()
-        
+
         try:
             # Analyze original content
             original_analysis = text_processor.process_text(request.original_content, include_embedding=False)
-            
+
             # Determine target length
             max_length = request.max_length
             if max_length is None and request.target_platform in self.platform_limits:
                 max_length = self.platform_limits[request.target_platform]
-            
+
             # Perform rewording
-            if self.openai_client and len(request.original_content) > 50:
-                reworded_text = await self._reword_with_ai(request, max_length)
+            # Use AI if content is long enough and LLM is available
+            if len(request.original_content) > 50:
+                reworded_text, llm_info = await self._reword_with_ai(request, max_length)
             else:
                 reworded_text = self._reword_with_rules(request, max_length)
-            
+                llm_info = {"provider": None, "cost": 0.0}
+
             # Split into thread if requested
             thread_parts = []
             if request.split_into_thread:
                 thread_parts = self._split_into_thread(reworded_text, request.target_platform)
             else:
                 thread_parts = [reworded_text]
-            
+
             # Analyze reworded content
             reworded_analysis = text_processor.process_text(reworded_text, include_embedding=False)
-            
+
             # Calculate sentiment change
             sentiment_change = {
                 'original_compound': original_analysis.sentiment['compound'],
                 'reworded_compound': reworded_analysis.sentiment['compound'],
                 'change': reworded_analysis.sentiment['compound'] - original_analysis.sentiment['compound']
             }
-            
+
             # Find preserved topics
             original_keywords = set(original_analysis.keywords)
             reworded_keywords = set(reworded_analysis.keywords)
             preserved_topics = list(original_keywords.intersection(reworded_keywords))
-            
+
             processing_time = (datetime.utcnow() - start_time).total_seconds()
-            
+
             result = RewordedContent(
                 original_text=request.original_content,
                 reworded_text=reworded_text,
@@ -141,54 +157,74 @@ class AdvancedReworder:
                 estimated_reading_time=len(reworded_text.split()) / 200.0,  # 200 WPM average
                 sentiment_change=sentiment_change,
                 key_topics_preserved=preserved_topics,
-                processing_time=processing_time
+                processing_time=processing_time,
+                llm_provider=llm_info.get("provider"),
+                cost_usd=llm_info.get("cost", 0.0)
             )
-            
+
             logger.info("Content rewording completed",
                        original_length=len(request.original_content),
                        reworded_length=len(reworded_text),
                        style=request.target_style.value,
                        platform=request.target_platform.value,
-                       thread_parts=len(thread_parts))
-            
+                       thread_parts=len(thread_parts),
+                       llm_provider=llm_info.get("provider", "rule-based"))
+
             return result
-            
+
         except Exception as e:
             logger.error("Content rewording failed", error=str(e))
             raise ProcessingError(f"Content rewording failed: {str(e)}")
-    
+
     @redis_cache("ai_reword", ttl=1800)  # Cache for 30 minutes
-    async def _reword_with_ai(self, request: RewordingRequest, max_length: Optional[int]) -> str:
-        """Reword content using OpenAI API"""
+    async def _reword_with_ai(self, request: RewordingRequest, max_length: Optional[int]) -> tuple:
+        """
+        Reword content using multi-provider LLM support.
+        Returns tuple: (reworded_text, {"provider": LLMProvider, "cost": float})
+        """
         try:
             # Build prompt based on request
             prompt = self._build_ai_prompt(request, max_length)
             
-            response = await asyncio.to_thread(
-                self.openai_client.ChatCompletion.create,
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": "You are an expert content writer and social media specialist."},
-                    {"role": "user", "content": prompt}
-                ],
+            # Create LLM request
+            llm_request = LLMRequest(
+                prompt=prompt,
+                system_prompt="You are an expert content writer and social media specialist. " +
+                             "You excel at adapting content for different platforms and styles while preserving the core message.",
                 max_tokens=min(1000, max_length * 2 if max_length else 1000),
-                temperature=0.7
+                temperature=0.7,
+                top_p=1.0
             )
             
-            reworded_text = response.choices[0].message.content.strip()
+            # Generate using LLM router with automatic fallback
+            response = await llm_router.generate(
+                llm_request,
+                provider=request.llm_provider or self.preferred_provider,
+                fallback=True
+            )
             
+            reworded_text = response.content.strip()
+
             # Post-process to ensure requirements are met
             reworded_text = self._post_process_ai_output(reworded_text, request, max_length)
-            
-            logger.debug("AI rewording completed", 
+
+            logger.debug("AI rewording completed",
                         original_length=len(request.original_content),
-                        reworded_length=len(reworded_text))
-            
-            return reworded_text
-            
+                        reworded_length=len(reworded_text),
+                        provider=response.provider.value,
+                        tokens_used=response.tokens_used,
+                        cost_usd=response.cost_usd)
+
+            return reworded_text, {
+                "provider": response.provider,
+                "model": response.model,
+                "cost": response.cost_usd,
+                "tokens": response.tokens_used
+            }
+
         except Exception as e:
             logger.warning("AI rewording failed, falling back to rules", error=str(e))
-            return self._reword_with_rules(request, max_length)
+            return self._reword_with_rules(request, max_length), {"provider": None, "cost": 0.0}
     
     def _build_ai_prompt(self, request: RewordingRequest, max_length: Optional[int]) -> str:
         """Build AI prompt for rewording"""
@@ -663,7 +699,6 @@ class ContentFetcher:
         """Fetch a tweet by ID"""
         if use_nitter:
             try:
-                from ..ingestion.nitter_client import NitterClient
                 from ..ingestion.source_manager import source_manager
                 
                 client = await source_manager.get_healthy_client()
